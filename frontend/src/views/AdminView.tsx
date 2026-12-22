@@ -111,7 +111,7 @@ export function AdminView({
     const [or, ca] = calcOratoryCharisma([nd]);
     const npc: NpcEntity = {
       id: uid(),
-      name: nn.trim() || `NPC ${admin.npcs.length + 1}`,
+      name: nn.trim() || `Colaborador ${admin.npcs.length + 1}`,
       rank: nr,
       disc: nd,
       tp: nt,
@@ -126,7 +126,7 @@ export function AdminView({
     setNn('');
     setNs('');
     setNimg(null);
-    onToast('NPC adicionado!');
+    onToast('Colaborador adicionado!');
   };
 
   const handleAddCar = async () => {
@@ -219,7 +219,7 @@ export function AdminView({
 
       <div className="flex flex-wrap gap-2 mb-4">
         {[
-          ['npc', 'bot', 'NPCs'],
+          ['npc', 'bot', 'Colaboradores'],
           ['cars', 'car', 'Carros da empresa'],
           ['comp', 'building-2', 'Empresas'],
         ].map(([k, icon, label]) => (
@@ -240,7 +240,7 @@ export function AdminView({
           <div className="g-card space-y-3">
             <h2 className="font-display font-bold text-lg flex items-center gap-2 m-0">
               <IconTile name="user-plus" color="--ac" size="sm" />
-              Novo NPC (adversário)
+              Novo colaborador (adversário)
             </h2>
             <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-2">
               <input
@@ -297,13 +297,13 @@ export function AdminView({
               {nimg && <img src={nimg} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-ac" />}
               <button type="button" className="g-btn g-btn-gold text-sm" onClick={handleAddNpc}>
                 <GameIcon name="plus" />
-                Adicionar NPC
+                Adicionar colaborador
               </button>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-4 items-start">
-            {admin.npcs.length === 0 && <p className="text-sm text-mut">Nenhum NPC cadastrado ainda.</p>}
+            {admin.npcs.length === 0 && <p className="text-sm text-mut">Nenhum colaborador cadastrado ainda.</p>}
             {admin.npcs.map((n) => {
               const color = RANK_COLORS[n.rank];
               return (
@@ -313,7 +313,7 @@ export function AdminView({
                     style={{ borderColor: color }}
                   >
                     <div className="p-2 text-white font-extrabold text-sm" style={{ background: color }}>
-                      NPC · {rankInfo(n)[1]}
+                      Colaborador · {rankInfo(n)[1]}
                     </div>
                     <div className="p-3">
                       <div

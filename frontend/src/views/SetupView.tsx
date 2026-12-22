@@ -123,7 +123,7 @@ export function SetupView({
         {admin.npcs.length > 0 && (
           <p className="text-xs text-mut font-bold mt-2.5 flex items-center gap-1.5">
             <GameIcon name="bot" className="w-4 h-4 text-coral" />
-            {admin.npcs.length} NPC(s) cadastrados na Administração vão disputar cargos com você.
+            {admin.npcs.length} colaborador(es) cadastrado(s) na Administração vão disputar cargos com você.
           </p>
         )}
       </div>

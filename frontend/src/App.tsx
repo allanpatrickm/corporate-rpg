@@ -82,7 +82,17 @@ function loadLocalSaves(): Record<string, SaveSlotPayload> {
 }
 
 export function App() {
-  const [view, setView] = useState<ViewKey>('home');
+  const initialInviteCode = (() => {
+    try {
+      const code = new URLSearchParams(window.location.search).get('room') ?? '';
+      const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      return clean.length === 5 ? clean : '';
+    } catch {
+      return '';
+    }
+  })();
+
+  const [view, setView] = useState<ViewKey>(initialInviteCode ? 'online' : 'home');
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       const saved = localStorage.getItem('crpg-theme');
@@ -345,16 +355,32 @@ export function App() {
     }
   };
 
-  const handleJoinRoom = async (code: string) => {
+  const handleJoinRoom = useCallback(
+    async (code: string) => {
+      try {
+        const found = await api.getRoom(code);
+        setRoom(found);
+        connectRoom(found.code);
+        setView('online');
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : 'Sala não encontrada.');
+      }
+    },
+    [connectRoom, showToast],
+  );
+
+  // Abrir automaticamente sala recebida via link de convite (?room=CODE)
+  const inviteHandledRef = useRef(false);
+  useEffect(() => {
+    if (!backendOnline || !initialInviteCode || inviteHandledRef.current) return;
+    inviteHandledRef.current = true;
+    handleJoinRoom(initialInviteCode);
     try {
-      const found = await api.getRoom(code);
-      setRoom(found);
-      connectRoom(found.code);
-      setView('online');
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Sala não encontrada.');
+      window.history.replaceState({}, '', window.location.pathname);
+    } catch {
+      // ignore
     }
-  };
+  }, [backendOnline, initialInviteCode, handleJoinRoom]);
 
   const handleStartOnline = () => {
     if (!room || room.host !== uidRef.current || room.seats.length < 2) return;

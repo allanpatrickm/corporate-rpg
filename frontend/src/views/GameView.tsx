@@ -234,7 +234,7 @@ export function CompanyPanel({ g }: { g: GameState }) {
           <div className="mt-3 pt-2 border-t-2 border-dashed border-bd">
             <h3 className="font-display font-bold text-sm flex items-center gap-1.5 mb-1.5">
               <GameIcon name="bot" className="w-4 h-4 text-coral" />
-              Adversários (NPC)
+              Adversários (colaboradores)
             </h3>
             <div className="grid gap-1.5">
               {npcs.map((n) => (
@@ -408,7 +408,7 @@ export function GameView({
               <Avatar person={{ av: g.over.winnerAv, photo: g.over.winnerPhoto, name: g.over.winnerName }} />
               <span>
                 <b>{g.over.winnerName}</b> {g.over.why}.{' '}
-                {g.over.winnerIsNpc ? 'Derrota para os NPCs.' : 'Vitória!'}
+                {g.over.winnerIsNpc ? 'Derrota para os colaboradores.' : 'Vitória!'}
               </span>
             </div>
             <button type="button" className="g-btn g-btn-gold text-base !px-5 !py-2.5" onClick={onNewLocal}>

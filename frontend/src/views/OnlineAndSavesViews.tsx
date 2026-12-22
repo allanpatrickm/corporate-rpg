@@ -34,7 +34,7 @@ export function SavesView({
       <h1 className="font-display font-extrabold text-3xl mb-1">Jogos salvos</h1>
       <p className="text-sm text-mut mb-4">
         {backendOnline
-          ? 'Os jogos ficam salvos no banco SQLite do servidor Python (acessível na rede local) e também no navegador.'
+          ? 'Os jogos ficam salvos no servidor e também em cache neste navegador.'
           : 'Modo local: os jogos ficam salvos neste navegador.'}
       </p>
 
@@ -149,19 +149,26 @@ export function OnlineView({
   onNewLocal: () => void;
   onToast: (msg: string) => void;
 }) {
-  const [joinCode, setJoinCode] = useState('');
+  const [joinCode, setJoinCode] = useState(() => {
+    try {
+      const code = new URLSearchParams(window.location.search).get('room') ?? '';
+      return code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    } catch {
+      return '';
+    }
+  });
 
   if (!backendOnline) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-6">
-        <h1 className="font-display font-extrabold text-3xl mb-3">Jogar online (WebSocket LAN)</h1>
+        <h1 className="font-display font-extrabold text-3xl mb-3">Jogar online</h1>
         <div className="g-card space-y-3">
           <h2 className="font-display font-bold text-xl flex items-center gap-2 m-0">
             <IconTile name="wifi-off" color="--coral" size="sm" />
-            Backend FastAPI não detectado
+            Servidor multiplayer não detectado
           </h2>
           <p className="text-sm text-mut m-0">
-            O multiplayer em tempo real usa o servidor Python FastAPI + WebSocket incluído na pasta <code className="bg-bg px-1.5 py-0.5 rounded font-bold text-tx">backend/</code>. Inicie o backend (veja o <code className="bg-bg px-1.5 py-0.5 rounded font-bold text-tx">README.md</code>) e recarregue a página.
+            O multiplayer em tempo real precisa do servidor ativo (backend FastAPI + WebSocket). Se estiver rodando localmente, inicie a pasta <code className="bg-bg px-1.5 py-0.5 rounded font-bold text-tx">backend/</code> (veja o <code className="bg-bg px-1.5 py-0.5 rounded font-bold text-tx">README.md</code>). Se estiver na internet, aguarde alguns segundos para o servidor acordar e recarregue a página.
           </p>
           <button type="button" className="g-btn g-btn-primary" onClick={onNewLocal}>
             <GameIcon name="sparkles" />
@@ -173,13 +180,14 @@ export function OnlineView({
   }
 
   if (!room) {
+    const shareUrl = lanUrl || window.location.origin;
     return (
       <div className="max-w-5xl mx-auto px-4 py-4 space-y-4">
         <div>
-          <h1 className="font-display font-extrabold text-3xl m-0">Jogar online (WebSocket LAN)</h1>
+          <h1 className="font-display font-extrabold text-3xl m-0">Jogar online</h1>
           <p className="text-sm text-mut mt-1">
-            Cada jogador abre no próprio navegador/celular na mesma rede Wi-Fi:{' '}
-            {lanUrl && <b className="text-tx">{lanUrl}</b>}
+            Compartilhe este link para cada jogador abrir no próprio navegador ou celular:{' '}
+            {shareUrl && <b className="text-tx">{shareUrl}</b>}
           </p>
         </div>
 
@@ -279,12 +287,24 @@ export function OnlineView({
   const seated = room.seats.some((s) => s.uid === uid);
   const isHost = room.host === uid;
 
+  const inviteBase = (lanUrl && /^https?:\/\//.test(lanUrl) ? lanUrl : window.location.origin).replace(/\/$/, '');
+  const inviteUrl = `${inviteBase}/?room=${room.code}`;
+
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(room.code);
       onToast('Código copiado!');
     } catch {
       onToast(`Código da sala: ${room.code}`);
+    }
+  };
+
+  const copyInviteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      onToast('Link de convite copiado!');
+    } catch {
+      onToast(inviteUrl);
     }
   };
 
@@ -299,7 +319,11 @@ export function OnlineView({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="g-btn g-btn-gold" onClick={copyCode}>
+            <button type="button" className="g-btn g-btn-gold" onClick={copyInviteLink}>
+              <GameIcon name="link" />
+              Copiar link
+            </button>
+            <button type="button" className="g-btn" onClick={copyCode}>
               <GameIcon name="copy" />
               Copiar código
             </button>

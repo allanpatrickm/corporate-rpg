@@ -1084,7 +1084,7 @@ function monthlyTick(g: GameState) {
   g.npcs.slice().forEach((n) => {
     if (n.rank >= 7 && n.rank < TOP_RANK && Math.random() < 0.04) {
       g.npcs = g.npcs.filter((x) => x.id !== n.id);
-      pushLog(g, `${n.name} (NPC) deixou a empresa e abriu vaga de ${rankInfo(n)[1]}.`, 'neutral', 'door-open');
+      pushLog(g, `${n.name} (colaborador) deixou a empresa e abriu vaga de ${rankInfo(n)[1]}.`, 'neutral', 'door-open');
       return;
     }
     const curProg = (n.prog ?? 0) + (Math.random() < 0.3 + ((n.or + n.ca) / 10) * 0.35 + (n.rank < 3 ? 0.15 : 0) ? 1 + (Math.random() < 0.2 ? 1 : 0) : 0);
@@ -1096,7 +1096,7 @@ function monthlyTick(g: GameState) {
         n.prog = 0;
         n.rank = nr;
         if (nr === 6 && !n.track) n.track = Math.random() < 0.5 ? 'T' : 'L';
-        pushLog(g, `${n.name} (NPC) foi promovido(a) a ${rankInfo(n)[1]}.`, 'bad', 'trending-up');
+        pushLog(g, `${n.name} (colaborador) foi promovido(a) a ${rankInfo(n)[1]}.`, 'bad', 'trending-up');
         if (nr === TOP_RANK && !g.over) {
           g.over = {
             winnerName: n.name,
@@ -1104,7 +1104,7 @@ function monthlyTick(g: GameState) {
             winnerRankLabel: rankInfo(n)[1],
             winnerAv: n.av,
             winnerPhoto: n.photo,
-            why: '(NPC) tomou a presidência da empresa',
+            why: '(colaborador) tomou a presidência da empresa',
           };
         }
       } else {

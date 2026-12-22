@@ -42,7 +42,7 @@ export function HomeView({
     <div className="max-w-5xl mx-auto px-4 py-6 md:py-10">
       <div className="flex justify-between items-center gap-2 mb-4">
         <Tag color={backendOnline ? '--mint' : '--gold2'} icon={backendOnline ? 'wifi' : 'hard-drive'}>
-          {backendOnline ? 'Servidor LAN ativo (SQLite + WebSocket)' : 'Modo local (navegador)'}
+          {backendOnline ? 'Servidor online ativo' : 'Modo local (navegador)'}
         </Tag>
         <div className="flex gap-2">
           <button type="button" className="g-btn text-sm" onClick={onToggleSound}>
@@ -80,7 +80,7 @@ export function HomeView({
         Corporate <span className="text-gold">RPG</span>
       </h1>
       <p className="text-lg md:text-xl font-bold text-mut mt-3 mb-6 max-w-xl">
-        Do crachá de estagiário à cadeira de presidente. Role dados 3D, acompanhe sua evolução em gráficos, desbloqueie conquistas e jogue em rede local.
+        Do crachá de estagiário à cadeira de presidente. Role dados 3D, acompanhe sua evolução em gráficos, desbloqueie conquistas e jogue online com seus amigos.
       </p>
 
       <div className="flex flex-wrap gap-2.5">
@@ -100,7 +100,7 @@ export function HomeView({
           onClick={() => onNavigate('online')}
         >
           <GameIcon name="globe" className="w-5 h-5" />
-          Jogar online (LAN)
+          Jogar online
         </button>
         <button type="button" className="g-btn text-base !px-5 !py-3" onClick={() => onNavigate('saves')}>
           <GameIcon name="save" className="w-5 h-5" />
@@ -169,9 +169,9 @@ export function HomeView({
         </div>
         <div className="g-card g-card-hover">
           <IconTile name="globe" color="--teal" />
-          <h3 className="font-display font-bold text-lg mt-2.5 mb-1">Multiplayer WebSocket</h3>
+          <h3 className="font-display font-bold text-lg mt-2.5 mb-1">Multiplayer em tempo real</h3>
           <p className="text-sm text-mut m-0">
-            Salas com código de 5 letras em tempo real na sua rede local via backend Python FastAPI.
+            Crie uma sala com código de 5 letras e envie o link de convite para jogar pela internet ou rede local.
           </p>
         </div>
       </div>

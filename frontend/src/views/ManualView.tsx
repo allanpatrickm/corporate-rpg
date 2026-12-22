@@ -7,8 +7,8 @@ const ITEMS = [
   ['heart-pulse', '--pink', 'Bem-estar e Motivação', 'Agora a barra de Motivação é direta (10 = ótima, 0 = burnout). Motivação ≤ 3, Humor ≤ 3, Saúde ≤ 3 ou Cansaço ≥ 7 geram −1 nas rolagens.'],
   ['line-chart', '--mint', 'Gráficos e Troféus (Novo!)', 'Na aba Evolução você acompanha gráficos de salário, carteira, bem-estar e corrida entre jogadores, além de 13 conquistas desbloqueáveis.'],
   ['users-round', '--ac', 'Modo gestor', 'A partir de Coordenador você contrata 1 pessoa por mês, treina o time, faz reuniões 1:1, feliz happy hour e delega projetos grandes.'],
-  ['globe', '--teal', 'Multiplayer WebSocket LAN (Novo!)', 'Suba o backend Python FastAPI e todos na mesma rede Wi-Fi podem entrar numa sala com código de 5 letras e jogar em tempo real.'],
-  ['save', '--orange', 'Salvamento automático', 'Com o backend ativo, os saves e dados da Administração ficam persistidos em SQLite (e também em cache local no navegador).'],
+  ['globe', '--teal', 'Multiplayer online em tempo real', 'Crie uma sala com código de 5 letras e compartilhe o link de convite para jogar com amigos pela internet ou na mesma rede.'],
+  ['save', '--orange', 'Salvamento automático', 'Com o servidor ativo, os saves e dados da Administração ficam persistidos no banco online (e também em cache local no navegador).'],
 ];
 
 export function ManualView() {

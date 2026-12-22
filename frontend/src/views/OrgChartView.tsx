@@ -103,7 +103,7 @@ export function OrgChartView({ g, admin }: { g: GameState | null; admin: AdminDa
               <Tag key={`${x.n.name}-${idx}`} color={x.isPlayer ? '--ac' : '--coral'}>
                 <Avatar person={x.n} small />
                 {x.n.name}
-                {x.isPlayer ? '' : ' · NPC'}
+                {x.isPlayer ? '' : ' · Colaborador'}
               </Tag>
             ))
           ) : (
@@ -142,7 +142,7 @@ export function OrgChartView({ g, admin }: { g: GameState | null; admin: AdminDa
     <div className="max-w-4xl mx-auto px-4 py-4">
       <h1 className="font-display font-extrabold text-3xl mb-1">Organograma</h1>
       <p className="text-sm text-mut mb-5">
-        Estrutura da empresa do topo à base. Clique em um cargo para ver requisitos e desbloqueios. Jogadores em azul, NPCs em vermelho.
+        Estrutura da empresa do topo à base. Clique em um cargo para ver requisitos e desbloqueios. Jogadores em azul, colaboradores em vermelho.
       </p>
 
       <div className="flex flex-col items-center pb-6">
