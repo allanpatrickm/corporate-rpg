@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3d63ff" />
+      <stop offset="100%" stop-color="#7c4dee" />
+    </linearGradient>
+    <linearGradient id="gold" x1="20" y1="12" x2="44" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffe169" />
+      <stop offset="55%" stop-color="#ffc23a" />
+      <stop offset="100%" stop-color="#e59500" />
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="4" x2="0" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base 3D tátil no estilo dos botões do jogo -->
+  <rect x="4" y="8" width="56" height="52" rx="15" fill="#2337a8" />
+
+  <!-- Fundo gradiente azul -> violeta -->
+  <rect x="4" y="4" width="56" height="52" rx="15" fill="url(#bg)" />
+
+  <!-- Brilho sutil no topo -->
+  <rect x="6" y="6" width="52" height="22" rx="13" fill="url(#shine)" />
+
+  <!-- Sombra da coroa -->
+  <path
+    d="M19 28.5 L17 17.5 L25.5 23.5 L32 15 L38.5 23.5 L47 17.5 L45 28.5 Z"
+    fill="#1b2466"
+    fill-opacity="0.3"
+    stroke="#1b2466"
+    stroke-opacity="0.3"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+
+  <!-- Coroa dourada (Presidente) -->
+  <path
+    d="M19 26.5 L17 15.5 L25.5 21.5 L32 13 L38.5 21.5 L47 15.5 L45 26.5 Z"
+    fill="url(#gold)"
+    stroke="#b87400"
+    stroke-width="1.8"
+    stroke-linejoin="round"
+  />
+  <rect x="18.5" y="25" width="27" height="3.6" rx="1.8" fill="url(#gold)" stroke="#b87400" stroke-width="1.4" />
+  <circle cx="17" cy="14.5" r="2.1" fill="#fff099" stroke="#b87400" stroke-width="1.1" />
+  <circle cx="32" cy="12" r="2.4" fill="#fff099" stroke="#b87400" stroke-width="1.1" />
+  <circle cx="47" cy="14.5" r="2.1" fill="#fff099" stroke="#b87400" stroke-width="1.1" />
+
+  <!-- Sombra da gravata -->
+  <g fill="#1b2466" fill-opacity="0.3" transform="translate(0, 2)">
+    <path d="M27.2 31.2 Q32 30.2 36.8 31.2 L35 36.2 L29 36.2 Z" />
+    <path d="M29 37.2 L35 37.2 L38.4 45.6 L32 51.6 L25.6 45.6 Z" />
+  </g>
+
+  <!-- Gravata branca (Corporate) -->
+  <path d="M27.2 31.2 Q32 30.2 36.8 31.2 L35 36.2 L29 36.2 Z" fill="#ffffff" />
+  <path d="M29 37.2 L35 37.2 L38.4 45.6 L32 51.6 L25.6 45.6 Z" fill="#f3f6ff" />
+  <path d="M29 37.2 L32 37.2 L32 51.6 L25.6 45.6 Z" fill="#ffffff" />
+</svg>
