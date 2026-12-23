@@ -13,9 +13,11 @@ import {
   FN,
   GRAD,
   IMPW,
+  INVESTMENTS,
   LN,
   MGR_RANK,
   NEED,
+  PURCHASES,
   RANKS,
   REQ,
   SEATS,
@@ -328,6 +330,7 @@ function gainProg(g: GameState, p: Player, d: number) {
       p.prog -= n;
       p.rank++;
       p.st = 0;
+      p.warnings = 0;
       p.pts += 2;
       p.sal = Math.max(p.sal, BASE_SAL[p.rank]);
       p.stats.promotions++;
@@ -441,6 +444,53 @@ function startTurn(g: GameState): void {
   if (hasBen(p, 'saude')) p.health = cl(p.health + 1);
   if (hasBen(p, 'gym')) p.fatigue = cl(p.fatigue - 1);
   if (hasBen(p, 'home')) p.motivation = cl(p.motivation + 1);
+  if (p.purchases?.includes('imovel')) {
+    p.mood = cl(p.mood + 1);
+    p.fatigue = cl(p.fatigue - 1);
+  }
+
+  // Monthly investment returns
+  const inv = p.investments ?? {};
+  let invIncome = 0;
+  let invMoodBonus = false;
+  let startupPc = false;
+  for (const def of INVESTMENTS) {
+    const qty = inv[def.k] ?? 0;
+    if (qty <= 0) continue;
+    if (def.k === 'cdb') {
+      invIncome += Math.round(qty * def.price * 0.012);
+    } else if (def.k === 'fii') {
+      const fiiRet = Math.round(qty * def.price * 0.018);
+      invIncome += fiiRet;
+      if (fiiRet >= 270) invMoodBonus = true;
+    } else if (def.k === 'acoes') {
+      const rate = -0.01 + Math.random() * 0.055; // -1% to +4.5%
+      invIncome += Math.round(qty * def.price * rate);
+    } else if (def.k === 'startup') {
+      invIncome += qty * 550;
+      if (Math.random() < 0.2 * Math.min(3, qty)) startupPc = true;
+    }
+  }
+  if (invIncome !== 0) {
+    p.cash = Math.max(0, p.cash + invIncome);
+    notes.push(
+      pushLog(
+        g,
+        `Rendimentos de investimentos de ${p.name}: ${invIncome >= 0 ? '+' : '−'}${formatBRL(Math.abs(invIncome))}.`,
+        invIncome >= 0 ? 'good' : 'bad',
+        'piggy-bank',
+      ),
+    );
+  }
+  if (invMoodBonus) {
+    p.mood = cl(p.mood + 1);
+  }
+  if (startupPc) {
+    gainProg(g, p, 1);
+    notes.push(
+      pushLog(g, `Uma startup investida por ${p.name} decolou: +1 PC de Estratégia!`, 'great', 'rocket'),
+    );
+  }
 
   if (p.study) {
     const e = EDU[p.study.i];
@@ -588,6 +638,9 @@ export function createInitialGame(
       hired: false,
       telemetry: [],
       achievements: [],
+      investments: {},
+      purchases: [],
+      warnings: 0,
       stats: {
         crits: 0,
         fumbles: 0,
@@ -774,6 +827,7 @@ export function applyWorkAction(prev: GameState, actIdx: number, d1: number, d2:
     crit = true;
     p.stats.crits++;
     p.stats.actionsOk++;
+    p.warnings = 0;
     gainProg(g, p, gainPts + 2);
     p.mood = cl(p.mood + 2);
     text = `Crítico! Dobro de 6 em “${a.n}”: +${gainPts + 2} PC e +2 humor.`;
@@ -945,6 +999,80 @@ export function applyTeamRollAction(prev: GameState, idx: number, d1: number, d2
   return g;
 }
 
+export function applyBuyInvestment(prev: GameState, key: string): GameState {
+  const g = cloneState(prev);
+  const p = currentPlayer(g);
+  const def = INVESTMENTS.find((x) => x.k === key);
+  if (!def || p.rank < def.minRank || p.cash < def.price) return g;
+  p.cash -= def.price;
+  const inv = { ...(p.investments ?? {}) };
+  inv[key] = (inv[key] ?? 0) + 1;
+  p.investments = inv;
+  pushLog(g, `${p.name} investiu ${formatBRL(def.price)} em ${def.n} (${inv[key]} cota(s)).`, 'good', def.e);
+  recordTelemetry(g, p);
+  checkAchievements(g, p);
+  return g;
+}
+
+export function applySellInvestment(prev: GameState, key: string): GameState {
+  const g = cloneState(prev);
+  const p = currentPlayer(g);
+  const def = INVESTMENTS.find((x) => x.k === key);
+  const inv = { ...(p.investments ?? {}) };
+  const qty = inv[key] ?? 0;
+  if (!def || qty <= 0) return g;
+  inv[key] = qty - 1;
+  p.investments = inv;
+  p.cash += def.price;
+  pushLog(g, `${p.name} resgatou 1 cota de ${def.n} (+${formatBRL(def.price)}).`, 'neutral', def.e);
+  recordTelemetry(g, p);
+  return g;
+}
+
+export function applyBuyPurchase(prev: GameState, key: string): GameState {
+  const g = cloneState(prev);
+  const p = currentPlayer(g);
+  const def = PURCHASES.find((x) => x.k === key);
+  const owned = p.purchases ?? [];
+  if (!def || p.rank < def.minRank || p.cash < def.price) return g;
+  if (!def.repeatable && owned.includes(key)) return g;
+
+  p.cash -= def.price;
+  if (!def.repeatable) {
+    p.purchases = [...owned, key];
+  }
+
+  let extra = '';
+  if (key === 'terno') {
+    p.ca = Math.min(5, (p.ca || 2) + 1);
+    p.mood = cl(p.mood + 1);
+    extra = ' (+1 Carisma permanente, +1 humor)';
+  } else if (key === 'notebook') {
+    p.at[0] = Math.min(8, p.at[0] + 1);
+    extra = ' (+1 Execução permanente)';
+  } else if (key === 'oratoria_vip') {
+    p.or = Math.min(5, (p.or || 2) + 1);
+    extra = ' (+1 Oratória permanente)';
+  } else if (key === 'viagem') {
+    p.fatigue = cl(p.fatigue - 5);
+    p.motivation = cl(p.motivation + 3);
+    p.mood = cl(p.mood + 3);
+    extra = ' (−5 cansaço, +3 motivação, +3 humor)';
+  } else if (key === 'carro_prop') {
+    p.at[5] = Math.min(8, p.at[5] + 1);
+    p.motivation = cl(p.motivation + 2);
+    extra = ' (+1 Networking permanente, +2 motivação)';
+  } else if (key === 'imovel') {
+    p.mood = cl(p.mood + 2);
+    extra = ' (+1 humor e −1 cansaço por mês)';
+  }
+
+  pushHistLog(g, p, `${p.name} adquiriu ${def.n} por ${formatBRL(def.price)}${extra}.`, 'great', def.e);
+  recordTelemetry(g, p);
+  checkAchievements(g, p);
+  return g;
+}
+
 export function applyWheelEvent(prev: GameState, segIdx: number, finalRot: number): GameState {
   const g = cloneState(prev);
   const p = currentPlayer(g);
@@ -962,16 +1090,29 @@ export function applyWheelEvent(prev: GameState, segIdx: number, finalRot: numbe
   switch (key) {
     case 'layoff': {
       const victim = alive.reduce((a, b) => (score(a) <= score(b) ? a : b));
-      victim.prog -= 5;
       delta = [-3, 1, -1];
-      if (victim.prog < 0) {
-        victim.out = true;
-        text = `${victim.name} tinha o menor desempenho e foi demitido(a).`;
-      } else {
-        victim.prog = Math.max(0, victim.prog);
-        victim.mood = cl(victim.mood - 2);
+      if (g.round <= 6) {
+        victim.prog = Math.max(0, victim.prog - 2);
+        victim.mood = cl(victim.mood - 1);
         victim.stats.layoffsSurvived++;
-        text = `${victim.name} estava na lista, perdeu 5 PC e 2 de humor, mas escapou da demissão.`;
+        text = `Corte na empresa, mas ${victim.name} está no período de adaptação: perdeu 2 PC e 1 humor e manteve o emprego.`;
+      } else {
+        const hadProg = victim.prog;
+        victim.prog = Math.max(0, victim.prog - 3);
+        const alreadyWarned = (victim.warnings ?? 0) >= 1;
+        if (alreadyWarned && hadProg <= 1 && victim.motivation <= 4) {
+          victim.out = true;
+          text = `${victim.name} já tinha advertência do RH, estava com desempenho crítico e motivação baixa, e foi demitido(a).`;
+        } else if (hadProg < 3) {
+          victim.warnings = (victim.warnings ?? 0) + 1;
+          victim.mood = cl(victim.mood - 2);
+          victim.stats.layoffsSurvived++;
+          text = `${victim.name} entrou na lista de corte, perdeu PC e 2 de humor e recebeu uma advertência do RH (sobreviveu ao layoff!).`;
+        } else {
+          victim.mood = cl(victim.mood - 1);
+          victim.stats.layoffsSurvived++;
+          text = `${victim.name} perdeu 3 PC e 1 de humor, mas tinha margem para escapar da demissão.`;
+        }
       }
       if (p.team.length) {
         p.team.forEach((m) => (m.mor = cl(m.mor - 1)));
@@ -1047,6 +1188,7 @@ export function applyWheelEvent(prev: GameState, segIdx: number, finalRot: numbe
       break;
     case 'reconh':
       text = `${p.name} foi reconhecido(a): +3 PC, +2 humor e +1 motivação.`;
+      p.warnings = 0;
       gainProg(g, p, 3);
       p.mood = cl(p.mood + 2);
       p.motivation = cl(p.motivation + 1);
@@ -1060,6 +1202,66 @@ export function applyWheelEvent(prev: GameState, segIdx: number, finalRot: numbe
         q.motivation = cl(q.motivation + 2);
       });
       delta = [2, 2, 2];
+      break;
+    case 'inovacao':
+      if (p.at[0] >= 4 || p.at[4] >= 4) {
+        text = `Hackathon de inovação: ${p.name} brilhou na solução! +2 PC e +1 motivação.`;
+        gainProg(g, p, 2);
+        p.motivation = cl(p.motivation + 1);
+        delta = [1, 2, 1];
+      } else {
+        text = `Hackathon movimentou o escritório: +1 humor para todos.`;
+        alive.forEach((q) => (q.mood = cl(q.mood + 1)));
+        delta = [1, 1, 0];
+      }
+      break;
+    case 'promocao_relampago':
+      if (p.rank >= TOP_RANK) {
+        p.cash += 1500;
+        text = `Oportunidade relâmpago rendeu +${formatBRL(1500)} para ${p.name}.`;
+      } else {
+        p.warnings = 0;
+        gainProg(g, p, 2);
+        p.motivation = cl(p.motivation + 1);
+        text = `Oportunidade relâmpago! ${p.name} ganhou +2 PC e +1 motivação.`;
+      }
+      delta = [0, 1, 1];
+      break;
+    case 'crise_clientes':
+      if (p.at[2] >= 4) {
+        gainProg(g, p, 1);
+        text = `${p.name} contornou uma crise com clientes usando boa comunicação: +1 PC.`;
+        lv = 'good';
+        delta = [0, 0, 1];
+      } else {
+        p.mood = cl(p.mood - 1);
+        text = `Crise com clientes abalou a imagem da empresa (−1 imagem) e −1 humor para ${p.name}.`;
+        delta = [0, 0, -1];
+      }
+      break;
+    case 'investidor':
+      alive.forEach((q) => {
+        q.cash += Math.round(q.sal * 0.3);
+      });
+      text = 'Novo investidor injetou capital na empresa! +2 Resultados, +1 Imagem e bônus de 30% do salário para todos.';
+      delta = [0, 2, 1];
+      break;
+    case 'turnover':
+      if (p.team.length && p.at[1] < 5) {
+        p.team.forEach((m) => (m.mor = cl(m.mor - 1)));
+        text = `Onda de pedidos de demissão no mercado: −1 moral da empresa e da equipe de ${p.name}.`;
+      } else {
+        text = 'Onda de pedidos de demissão no mercado abalou a moral da empresa (−1 moral).';
+      }
+      delta = [-1, 0, 0];
+      break;
+    case 'treinamento':
+      alive.forEach((q) => {
+        q.fp += 1;
+        q.fatigue = cl(q.fatigue - 1);
+      });
+      text = 'Semana de capacitação corporativa: +1 formação e −1 cansaço para todos!';
+      delta = [1, 1, 1];
       break;
   }
 
@@ -1087,7 +1289,20 @@ function monthlyTick(g: GameState) {
       pushLog(g, `${n.name} (colaborador) deixou a empresa e abriu vaga de ${rankInfo(n)[1]}.`, 'neutral', 'door-open');
       return;
     }
-    const curProg = (n.prog ?? 0) + (Math.random() < 0.3 + ((n.or + n.ca) / 10) * 0.35 + (n.rank < 3 ? 0.15 : 0) ? 1 + (Math.random() < 0.2 ? 1 : 0) : 0);
+    const aggroBonus = n.aggro === 'ambicioso' ? 0.16 : n.aggro === 'tranquilo' ? -0.08 : 0;
+    const rollChance = 0.3 + ((n.or + n.ca) / 10) * 0.35 + (n.rank < 3 ? 0.15 : 0) + aggroBonus;
+    let gain = 0;
+    if (Math.random() < rollChance) {
+      gain = 1 + (Math.random() < (n.aggro === 'ambicioso' ? 0.3 : 0.18) ? 1 : 0);
+    }
+    // Occasional rival event for flavor
+    if (gain >= 2 && Math.random() < 0.35) {
+      pushLog(g, `Disputa acirrada: ${n.name} (concorrente) entregou um projeto de destaque (+2 PC).`, 'neutral', 'zap');
+    } else if (gain === 0 && n.aggro === 'ambicioso' && Math.random() < 0.15) {
+      pushLog(g, `${n.name} (concorrente) arriscou demais em uma entrega e ficou para trás este mês.`, 'good', 'shield');
+    }
+
+    const curProg = (n.prog ?? 0) + gain;
     n.prog = curProg;
     const need = NEED[n.rank];
     if (n.prog >= need && n.rank < TOP_RANK) {

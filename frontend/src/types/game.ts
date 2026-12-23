@@ -129,6 +129,9 @@ export interface Player {
   telemetry: TelemetryPoint[];
   achievements: string[];
   stats: PlayerStats;
+  investments?: Record<string, number>;
+  purchases?: string[];
+  warnings?: number;
 }
 
 export interface NpcEntity {
@@ -144,6 +147,7 @@ export interface NpcEntity {
   story: string;
   track: TrackKey | null;
   prog?: number;
+  aggro?: 'tranquilo' | 'normal' | 'ambicioso';
 }
 
 export interface CarEntity {
@@ -207,7 +211,13 @@ export type WheelEventKey =
   | 'aquis'
   | 'confra'
   | 'reconh'
-  | 'recorde';
+  | 'recorde'
+  | 'inovacao'
+  | 'promocao_relampago'
+  | 'crise_clientes'
+  | 'investidor'
+  | 'turnover'
+  | 'treinamento';
 
 export interface GameOverInfo {
   winnerName: string;
@@ -328,4 +338,24 @@ export interface AchievementDef {
   icon: string;
   color: string;
   check: (p: Player, g: GameState) => boolean;
+}
+
+export interface InvestmentDef {
+  k: string;
+  e: string;
+  n: string;
+  price: number;
+  minRank: number;
+  d: string;
+  kind: 'fixed' | 'variable';
+}
+
+export interface PurchaseDef {
+  k: string;
+  e: string;
+  n: string;
+  price: number;
+  minRank: number;
+  repeatable?: boolean;
+  d: string;
 }

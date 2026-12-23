@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { COMPS, SEGMENT_ANGLE, WHEEL_SEGMENTS } from './data/gameData';
 import {
+  applyBuyInvestment,
+  applyBuyPurchase,
   applyChooseTrack,
   applyClearCelebration,
   applyEnroll,
@@ -8,6 +10,7 @@ import {
   applyHire,
   applyNextTurn,
   applyRestAction,
+  applySellInvestment,
   applyTeamParty,
   applyTeamRollAction,
   applyToggleBenefit,
@@ -504,15 +507,35 @@ export function App() {
     entity: NpcEntity | CarEntity | CompanyEntity,
   ) => {
     const id = entity.id || `${Date.now()}`;
+    const item = { ...entity, id };
+    const exists = admin[kind].some((x) => x.id === id);
     const updated: AdminData = {
       ...admin,
-      [kind]: [...admin[kind], { ...entity, id }],
+      [kind]: exists
+        ? admin[kind].map((x) => (x.id === id ? item : x))
+        : [...admin[kind], item],
     };
     setAdmin(updated);
     saveLocalAdmin(updated);
     if (backendOnline) {
-      await api.upsertAdminEntity(kind, id, { ...entity, id }).catch(() => {});
+      await api.upsertAdminEntity(kind, id, item).catch(() => {});
     }
+  };
+
+  const handleSeedNpcs = async (npcs: NpcEntity[]) => {
+    const updated: AdminData = {
+      ...admin,
+      npcs: [...admin.npcs, ...npcs],
+    };
+    setAdmin(updated);
+    saveLocalAdmin(updated);
+    if (backendOnline) {
+      for (const npc of npcs) {
+        await api.upsertAdminEntity('npcs', npc.id, npc).catch(() => {});
+      }
+    }
+    sfx.coin();
+    showToast(`${npcs.length} concorrentes gerados! Você pode editá-los na aba Admin.`);
   };
 
   const handleDeleteAdminEntity = async (kind: 'npcs' | 'cars' | 'comps', id: string) => {
@@ -644,6 +667,8 @@ export function App() {
               setSetups((prev) => prev.map((p, i) => (i === idx ? next : p)))
             }
             onStart={startLocalGame}
+            onSeedNpcs={handleSeedNpcs}
+            onOpenAdmin={() => setView('admin')}
           />
         )}
 
@@ -674,6 +699,18 @@ export function App() {
             }}
             onFire={(id) => commitGame(applyFire(game, id))}
             onTeamAction={handleTeamAction}
+            onBuyInvestment={(k) => {
+              sfx.coin();
+              commitGame(applyBuyInvestment(game, k));
+            }}
+            onSellInvestment={(k) => {
+              sfx.coin();
+              commitGame(applySellInvestment(game, k));
+            }}
+            onBuyPurchase={(k) => {
+              sfx.coin();
+              commitGame(applyBuyPurchase(game, k));
+            }}
             onSpinWheel={handleSpinWheel}
             onNextTurn={handleNextTurn}
             onSkipTurn={handleNextTurn}

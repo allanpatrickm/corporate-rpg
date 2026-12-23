@@ -10,8 +10,10 @@ import {
   EDU,
   EV,
   GRAD,
+  INVESTMENTS,
   MGR_RANK,
   NEED,
+  PURCHASES,
   RANK_COLORS,
   RANKS,
   REQ,
@@ -70,6 +72,11 @@ export function PlayerSheet({ p, g }: { p: Player; g: GameState }) {
             <Tag color="--violet" icon="puzzle">
               {p.disc}
             </Tag>
+            {(p.warnings ?? 0) > 0 && (
+              <Tag color="--coral" icon="triangle-alert">
+                Advertência RH
+              </Tag>
+            )}
           </div>
         </div>
       </div>
@@ -304,6 +311,9 @@ export function GameView({
   onHire,
   onFire,
   onTeamAction,
+  onBuyInvestment,
+  onSellInvestment,
+  onBuyPurchase,
   onSpinWheel,
   onNextTurn,
   onSkipTurn,
@@ -325,6 +335,9 @@ export function GameView({
   onHire: (id: string) => void;
   onFire: (id: string) => void;
   onTeamAction: (idx: number) => void;
+  onBuyInvestment: (k: string) => void;
+  onSellInvestment: (k: string) => void;
+  onBuyPurchase: (k: string) => void;
   onSpinWheel: () => void;
   onNextTurn: () => void;
   onSkipTurn: () => void;
@@ -336,7 +349,7 @@ export function GameView({
     ({ a }) => p.rank >= a.min && p.rank <= a.max && (!a.tr || a.tr === p.track),
   );
   const cats = Array.from(
-    new Set([...availableActs.map(({ a }) => a.a), 7, 8, ...(p.rank >= MGR_RANK ? [9] : [])]),
+    new Set([...availableActs.map(({ a }) => a.a), 7, 8, 10, ...(p.rank >= MGR_RANK ? [9] : [])]),
   ).sort((a, b) => a - b);
 
   const [selectedCat, setSelectedCat] = useState<number>(p.rank >= MGR_RANK ? 9 : cats[0] ?? 0);
@@ -859,6 +872,109 @@ export function GameView({
                         Em andamento: {EDU[p.study.i].n} (faltam {p.study.left} meses).
                       </p>
                     )}
+                  </div>
+                ) : activeCat === 10 ? (
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-xs text-mut font-semibold mb-2">
+                        Carteira disponível: <b className="text-tx">{formatBRL(p.cash)}</b>. Investimentos e compras não gastam o seu turno!
+                      </p>
+                      <h3 className="font-display font-bold text-base flex items-center gap-1.5 mb-2">
+                        <GameIcon name="trending-up" className="w-4 h-4 text-mint" />
+                        Investimentos (renda mensal automática)
+                      </h3>
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        {INVESTMENTS.map((inv) => {
+                          const qty = p.investments?.[inv.k] ?? 0;
+                          const locked = p.rank < inv.minRank;
+                          return (
+                            <div
+                              key={inv.k}
+                              className="border-2 border-bd rounded-2xl p-3 bg-bg flex flex-col justify-between gap-2"
+                            >
+                              <div className="flex items-start gap-2.5">
+                                <IconTile name={locked ? 'lock' : inv.e} color={locked ? '--mut' : '--mint'} />
+                                <div className="min-w-0">
+                                  <div className="font-bold text-sm flex items-center gap-1.5 flex-wrap">
+                                    {inv.n}
+                                    {qty > 0 && (
+                                      <Tag color="--mint">
+                                        {qty} {qty === 1 ? 'cota' : 'cotas'}
+                                      </Tag>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-mut font-semibold">
+                                    {locked ? `Disponível em ${RANKS[inv.minRank][1]}` : inv.d}
+                                  </div>
+                                </div>
+                              </div>
+                              {!locked && (
+                                <div className="flex items-center gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    disabled={p.cash < inv.price}
+                                    onClick={() => onBuyInvestment(inv.k)}
+                                    className="g-btn g-btn-primary text-xs flex-1 !py-1.5"
+                                  >
+                                    <GameIcon name="plus" className="w-3.5 h-3.5" />
+                                    Aplicar {formatBRL(inv.price)}
+                                  </button>
+                                  {qty > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSellInvestment(inv.k)}
+                                      className="g-btn text-xs !py-1.5"
+                                    >
+                                      Resgatar
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="font-display font-bold text-base flex items-center gap-1.5 mb-2">
+                        <GameIcon name="shopping-bag" className="w-4 h-4 text-gold2" />
+                        Compras & Estilo de Vida
+                      </h3>
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        {PURCHASES.map((item) => {
+                          const locked = p.rank < item.minRank;
+                          const owned = !item.repeatable && Boolean(p.purchases?.includes(item.k));
+                          const disabled = locked || owned || p.cash < item.price;
+                          return (
+                            <button
+                              key={item.k}
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => onBuyPurchase(item.k)}
+                              className="g-btn !justify-start !items-start !text-left !p-3"
+                              style={owned ? { borderColor: 'var(--mint)' } : undefined}
+                            >
+                              <IconTile
+                                name={locked ? 'lock' : owned ? 'check' : item.e}
+                                color={locked ? '--mut' : owned ? '--mint' : '--gold2'}
+                              />
+                              <div>
+                                <div className="font-bold text-sm">
+                                  {item.n}{' '}
+                                  {owned && <span className="text-mint text-xs font-extrabold">· Adquirido</span>}
+                                </div>
+                                <div className="text-xs text-mut font-semibold">
+                                  {locked
+                                    ? `Disponível em ${RANKS[item.minRank][1]}`
+                                    : `${item.d} · ${formatBRL(item.price)}`}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 ) : activeCat === 8 ? (
                   <div>

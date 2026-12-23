@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AT, AVS, CON, DISC, RANK_COLORS, RANKS, TEMPERAMENTS } from '../data/gameData';
+import { AT, AVS, CON, DEFAULT_NPCS_TEMPLATES, DISC, RANK_COLORS, RANKS, TEMPERAMENTS } from '../data/gameData';
 import { calcOratoryCharisma, compressImageFile, pick1, rankInfo, uid } from '../engine/gameEngine';
 import { api } from '../services/api';
 import type { AdminData, CarEntity, CompanyEntity, DiscKey, NpcEntity } from '../types/game';
@@ -37,10 +37,13 @@ export function AdminView({
   const [tab, setTab] = useState<'npc' | 'cars' | 'comp'>('npc');
 
   // NPC form
+  const [editingNpcId, setEditingNpcId] = useState<string | null>(null);
   const [nn, setNn] = useState('');
   const [nr, setNr] = useState(0);
   const [nd, setNd] = useState<DiscKey>('E');
   const [nt, setNt] = useState(0);
+  const [na, setNa] = useState<'tranquilo' | 'normal' | 'ambicioso'>('normal');
+  const [nav, setNav] = useState<string>('bot');
   const [ns, setNs] = useState('');
   const [nimg, setNimg] = useState<string | null>(null);
 
@@ -107,26 +110,57 @@ export function AdminView({
     }
   };
 
+  const resetNpcForm = () => {
+    setEditingNpcId(null);
+    setNn('');
+    setNr(0);
+    setNd('E');
+    setNt(0);
+    setNa('normal');
+    setNav('bot');
+    setNs('');
+    setNimg(null);
+  };
+
+  const handleEditNpc = (npc: NpcEntity) => {
+    setEditingNpcId(npc.id);
+    setNn(npc.name);
+    setNr(npc.rank);
+    setNd(npc.disc);
+    setNt(npc.tp);
+    setNa(npc.aggro ?? 'normal');
+    setNav(npc.av || 'bot');
+    setNs(npc.story);
+    setNimg(npc.photo);
+  };
+
   const handleAddNpc = async () => {
     const [or, ca] = calcOratoryCharisma([nd]);
+    const existing = editingNpcId ? admin.npcs.find((x) => x.id === editingNpcId) : undefined;
     const npc: NpcEntity = {
-      id: uid(),
+      id: editingNpcId ?? uid(),
       name: nn.trim() || `Colaborador ${admin.npcs.length + 1}`,
       rank: nr,
       disc: nd,
       tp: nt,
       or,
       ca,
-      av: pick1(AVS),
+      av: nav || pick1(AVS),
       photo: nimg,
       story: ns,
-      track: nr === 6 ? (Math.random() < 0.5 ? 'T' : 'L') : null,
+      track: nr === 6 ? (existing?.track ?? (Math.random() < 0.5 ? 'T' : 'L')) : null,
+      aggro: na,
     };
     await onSaveEntity('npcs', npc);
-    setNn('');
-    setNs('');
-    setNimg(null);
-    onToast('Colaborador adicionado!');
+    onToast(editingNpcId ? 'Colaborador atualizado!' : 'Colaborador adicionado!');
+    resetNpcForm();
+  };
+
+  const handleSeedNpcs = async () => {
+    for (const tpl of DEFAULT_NPCS_TEMPLATES) {
+      await onSaveEntity('npcs', { ...tpl, id: uid() });
+    }
+    onToast('4 concorrentes iniciais adicionados! Você pode editá-los abaixo.');
   };
 
   const handleAddCar = async () => {
@@ -238,11 +272,19 @@ export function AdminView({
       {tab === 'npc' && (
         <div className="space-y-4">
           <div className="g-card space-y-3">
-            <h2 className="font-display font-bold text-lg flex items-center gap-2 m-0">
-              <IconTile name="user-plus" color="--ac" size="sm" />
-              Novo colaborador (adversário)
-            </h2>
-            <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display font-bold text-lg flex items-center gap-2 m-0">
+                <IconTile name={editingNpcId ? 'pencil' : 'user-plus'} color="--ac" size="sm" />
+                {editingNpcId ? 'Editar colaborador (adversário)' : 'Novo colaborador (adversário)'}
+              </h2>
+              {admin.npcs.length === 0 && !editingNpcId && (
+                <button type="button" className="g-btn text-xs" onClick={handleSeedNpcs}>
+                  <GameIcon name="sparkles" className="w-3.5 h-3.5 text-gold2" />
+                  Gerar 4 concorrentes iniciais
+                </button>
+              )}
+            </div>
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2">
               <input
                 type="text"
                 className="g-input"
@@ -254,7 +296,7 @@ export function AdminView({
               <select className="g-input" value={nr} onChange={(e) => setNr(Number(e.target.value))}>
                 {RANKS.slice(0, 10).map((r, i) => (
                   <option key={r[1]} value={i}>
-                    {r[1]}
+                    Cargo inicial: {r[1]}
                   </option>
                 ))}
               </select>
@@ -268,7 +310,23 @@ export function AdminView({
               <select className="g-input" value={nt} onChange={(e) => setNt(Number(e.target.value))}>
                 {TEMPERAMENTS.map((t, i) => (
                   <option key={t.n} value={i}>
-                    {t.n}
+                    Temperamento: {t.n}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="g-input"
+                value={na}
+                onChange={(e) => setNa(e.target.value as 'tranquilo' | 'normal' | 'ambicioso')}
+              >
+                <option value="tranquilo">Ritmo: Tranquilo</option>
+                <option value="normal">Ritmo: Normal</option>
+                <option value="ambicioso">Ritmo: Ambicioso</option>
+              </select>
+              <select className="g-input" value={nav} onChange={(e) => setNav(e.target.value)}>
+                {AVS.map((icon) => (
+                  <option key={icon} value={icon}>
+                    Ícone: {icon}
                   </option>
                 ))}
               </select>
@@ -294,11 +352,23 @@ export function AdminView({
                   }}
                 />
               </label>
-              {nimg && <img src={nimg} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-ac" />}
+              {nimg && (
+                <>
+                  <img src={nimg} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-ac" />
+                  <button type="button" className="g-btn text-xs" onClick={() => setNimg(null)}>
+                    Remover foto
+                  </button>
+                </>
+              )}
               <button type="button" className="g-btn g-btn-gold text-sm" onClick={handleAddNpc}>
-                <GameIcon name="plus" />
-                Adicionar colaborador
+                <GameIcon name={editingNpcId ? 'check' : 'plus'} />
+                {editingNpcId ? 'Salvar alterações' : 'Adicionar colaborador'}
               </button>
+              {editingNpcId && (
+                <button type="button" className="g-btn text-sm" onClick={resetNpcForm}>
+                  Cancelar edição
+                </button>
+              )}
             </div>
           </div>
 
@@ -328,7 +398,7 @@ export function AdminView({
                       </div>
                       <div className="font-extrabold text-lg">{n.name}</div>
                       <div className="text-xs text-[#5b6588]">
-                        {DISC[n.disc].n} · {TEMPERAMENTS[n.tp].n}
+                        {DISC[n.disc].n} · {TEMPERAMENTS[n.tp].n} · {n.aggro === 'ambicioso' ? 'Ambicioso' : n.aggro === 'tranquilo' ? 'Tranquilo' : 'Normal'}
                       </div>
                       <div className="text-xs font-bold my-1">
                         Oratória {n.or}/5 · Carisma {n.ca}/5
@@ -338,14 +408,24 @@ export function AdminView({
                       </div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="g-btn g-btn-danger text-xs"
-                    onClick={() => onDeleteEntity('npcs', n.id)}
-                  >
-                    <GameIcon name="trash-2" className="w-3.5 h-3.5" />
-                    Remover
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      className="g-btn text-xs flex-1"
+                      onClick={() => handleEditNpc(n)}
+                    >
+                      <GameIcon name="pencil" className="w-3.5 h-3.5" />
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="g-btn g-btn-danger text-xs"
+                      onClick={() => onDeleteEntity('npcs', n.id)}
+                    >
+                      <GameIcon name="trash-2" className="w-3.5 h-3.5" />
+                      Remover
+                    </button>
+                  </div>
                 </div>
               );
             })}

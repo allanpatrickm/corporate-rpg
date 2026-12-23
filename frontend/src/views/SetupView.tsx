@@ -1,5 +1,6 @@
-import { AT, COMPS } from '../data/gameData';
-import type { AdminData, CompanyEntity, PlayerSetup } from '../types/game';
+import { AT, COMPS, DEFAULT_NPCS_TEMPLATES, RANKS } from '../data/gameData';
+import { uid } from '../engine/gameEngine';
+import type { AdminData, CompanyEntity, NpcEntity, PlayerSetup } from '../types/game';
 import { GameIcon } from '../components/GameIcon';
 import { PlayerCardSetup } from '../components/PlayerCardSetup';
 import { IconTile, Tag } from '../components/UiPrimitives';
@@ -15,6 +16,8 @@ export function SetupView({
   onSetComp,
   onUpdatePlayer,
   onStart,
+  onSeedNpcs,
+  onOpenAdmin,
 }: {
   playerCount: number;
   gameLen: number;
@@ -26,6 +29,8 @@ export function SetupView({
   onSetComp: (idx: number) => void;
   onUpdatePlayer: (idx: number, next: PlayerSetup) => void;
   onStart: () => void;
+  onSeedNpcs: (npcs: NpcEntity[]) => void;
+  onOpenAdmin: () => void;
 }) {
   const allComps: CompanyEntity[] = [...COMPS, ...admin.comps];
   const anyPointsLeft = players.some((p) => p.left > 0);
@@ -120,12 +125,40 @@ export function SetupView({
             );
           })}
         </div>
-        {admin.npcs.length > 0 && (
-          <p className="text-xs text-mut font-bold mt-2.5 flex items-center gap-1.5">
-            <GameIcon name="bot" className="w-4 h-4 text-coral" />
-            {admin.npcs.length} colaborador(es) cadastrado(s) na Administração vão disputar cargos com você.
-          </p>
-        )}
+        <div className="mt-3 pt-3 border-t-2 border-dashed border-bd flex flex-wrap items-center justify-between gap-2">
+          {admin.npcs.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-mut font-bold">
+              <GameIcon name="bot" className="w-4 h-4 text-coral" />
+              <span>
+                {admin.npcs.length} concorrente(s) ativo(s):{' '}
+                {admin.npcs.map((n) => `${n.name} (${RANKS[n.rank]?.[1] ?? ''})`).join(', ')}
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-mut font-bold">
+              <GameIcon name="bot" className="w-4 h-4 text-mut" />
+              <span>Nenhum concorrente NPC cadastrado (o jogo fica menos competitivo).</span>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {admin.npcs.length === 0 && (
+              <button
+                type="button"
+                className="g-btn text-xs !py-1.5"
+                onClick={() =>
+                  onSeedNpcs(DEFAULT_NPCS_TEMPLATES.map((tpl) => ({ ...tpl, id: uid() })))
+                }
+              >
+                <GameIcon name="sparkles" className="w-3.5 h-3.5 text-gold2" />
+                Gerar 4 concorrentes
+              </button>
+            )}
+            <button type="button" className="g-btn text-xs !py-1.5" onClick={onOpenAdmin}>
+              <GameIcon name="pencil" className="w-3.5 h-3.5" />
+              Criar / Editar NPCs
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
